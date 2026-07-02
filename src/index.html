@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>World Cup</title>
+    <script type="module" src="/main.js" defer></script>
+  </head>
+
+  <body>
+    <!-- Padded, draggable window. The base + its layers live in .frame. -->
+    <div class="stage" data-tauri-drag-region>
+      <div class="frame" data-tauri-drag-region>
+        <div class="tab-clip">
+          <div class="rect4">FIFA WORLD CUP 2026 - ROUND OF 32</div>
+        </div>
+        <div class="extra">+2</div>
+        <div class="pen-tray pen-home">
+          <img class="pen-shape" src="pen-tray.svg" alt="" draggable="false" />
+          <span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span>
+          <span class="pen-count">0</span>
+        </div>
+        <div class="pen-tray pen-away">
+          <img class="pen-shape" src="pen-tray.svg" alt="" draggable="false" />
+          <span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span><span class="pen-dot"></span>
+          <span class="pen-count">0</span>
+        </div>
+        <img class="base" src="base.svg" alt="" draggable="false" />
+        <div class="layer rect1"></div>
+        <div class="goal-green"></div>
+        <div class="goal-text">
+          <span class="slide"><span class="slide-inner">GOOOOOOOOOOOOOOOOOOOOOOOOOOOALLL</span></span>
+        </div>
+        <img class="layer rect2" src="rect2.svg" alt="" draggable="false" />
+        <div class="half half-left">
+          <img class="flag flag-home" src="flags/us.svg" alt="" draggable="false" />
+          <span class="code code-home">USA</span>
+        </div>
+        <div class="half half-right">
+          <span class="code code-away">BIH</span>
+          <img class="flag flag-away" src="flags/ba.svg" alt="" draggable="false" />
+        </div>
+        <img class="layer rect3" src="rect3.svg" alt="" draggable="false" />
+        <div class="half half-left">
+          <div class="score score-home">0</div>
+        </div>
+        <div class="half half-right">
+          <div class="score score-away">0</div>
+        </div>
+        <img class="layer logo" src="fifa-logo.svg" alt="" draggable="false" />
+        <div class="clock-clip">
+          <div class="clock-slide">
+            <div class="countdown">28:58</div>
+          </div>
+        </div>
+        <div class="goal-card">GOAL</div>
+
+        <!-- window chrome: shows on hover, under the clock -->
+        <div class="win-controls">
+          <button id="win-min" type="button" title="Minimize"></button>
+          <button id="win-close" type="button" title="Close"></button>
+        </div>
+        <svg class="resize-arc" viewBox="0 0 40 40">
+          <!-- fat invisible ring = generous hit target -->
+          <path class="hit" d="M 36 22 A 14 14 0 0 1 22 36" fill="none" />
+          <!-- visible arc, concentric with the bar's 10px corner radius -->
+          <path class="vis" d="M 36 22 A 14 14 0 0 1 22 36" fill="none" />
+        </svg>
+      </div>
+    </div>
+  </body>
+</html>

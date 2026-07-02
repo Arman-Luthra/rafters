@@ -1,0 +1,829 @@
+@font-face {
+  font-family: "FSAlbert";
+  src: url("fonts/FSAlbertExtraBold.otf") format("opentype");
+  font-weight: 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "TuskerGrotesk";
+  src: url("fonts/TuskerGrotesk-6700Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "FWC26";
+  src: url("fonts/FWC26NormalMedium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  /* default: easeInOutQuart — switchable live from the test dropdown */
+  --goal-ease: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html,
+body {
+  background: transparent;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* Full window. Transparent padding lives between here and .frame so layers
+   that extend past the base don't hit the window edge and get clipped. */
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* The base's coordinate box. Fixed size (independent of window height) so the
+   scoreboard stays put when the window grows to fit the controls below.
+   All layer percentages are relative to THIS box (the base = 3481x282). */
+.frame {
+  position: absolute;
+  top: 55px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 560px;
+  height: 45.36px;
+}
+
+.base {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Layers stack on top of the base in the same coordinate space, so
+   percentage geometry lines up 1:1 with the base image. */
+.layer {
+  position: absolute;
+  object-fit: fill;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* tab-clip: masks the FIFA tab strictly to the area above the bar's top edge,
+   so sliding the tab down makes it vanish cleanly "behind" the bar. */
+.tab-clip {
+  position: absolute;
+  left: 0;
+  top: -35px;
+  width: 100%;
+  height: 35px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* rect4: dark backing tab, centered on rect1's midpoint, inside .tab-clip.
+   top 0.5px reproduces its old visual spot (frame top -34.5px). */
+.rect4 {
+  position: absolute;
+  left: 40.348%;
+  transform: translateX(-50%);
+  top: 0.5px;
+  display: inline-flex;
+  align-items: flex-start;
+  /* a bit more side padding; long bottom so it tucks behind the bar */
+  padding: 8px 13px 32px;
+  background: rgb(38, 38, 38);
+  border-radius: 15px;
+  color: #fff;
+  font-family: "FSAlbert", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* score: digits flanking the FIFA logo — "0" to its left, "1" to its right,
+   symmetric about the logo center (40.35%). Same font as the FIFA label;
+   dark fill for contrast against the teal pill. */
+.score {
+  position: absolute;
+  top: 50%;
+  /* small downward optical nudge: numerals leave empty descender space below */
+  transform: translate(-50%, calc(-50% + 2px));
+  padding: 5px 0;
+  color: #101010;
+  font-family: "FSAlbert", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* Flags stay on the outer side; team codes are centered in the gap between
+   each flag and the center pill. Both vertically centered on rect2 (44.74%). */
+.flag {
+  position: absolute;
+  top: 44.74%;
+  transform: translate(-50%, -50%);
+  width: 35.8px;
+  height: 24.6px;
+  object-fit: cover;
+  border-radius: 3px;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.flag-home {
+  left: 25.28%;
+}
+
+.flag-away {
+  left: 50.55%;
+}
+
+.code {
+  position: absolute;
+  top: 44.74%;
+  /* +2px: Tusker caps rise above the em-box, so nudge down to center them. */
+  transform: translate(-50%, calc(-50% + 2px));
+  /* symmetric padding keeps the tall caps INSIDE the border box — glyphs that
+     overflow the box leave stale slivers behind during animated repaints */
+  padding: 6px 0;
+  color: #ffffff;
+  font-family: "TuskerGrotesk", -apple-system, sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* centered in the gap between the flag's inner edge and the pill edge */
+.code-home {
+  left: 51.05%;
+}
+
+.code-away {
+  left: 33.03%;
+}
+
+/* countdown: "28:58" on the right of the base (right of rect1), vertically
+   centered on the bar. Same font; white against the dark base. */
+/* clip zone over the white clock panel (right of the team bar) — the timer
+   slides out of it to the left during the goal effect and shears at its edge */
+.clock-clip {
+  position: absolute;
+  left: 80.695%;
+  top: 0;
+  width: 19.305%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* the sliding wrapper — torph owns .countdown's inline transition styles, so
+   the goal-effect motion lives here instead */
+.clock-slide {
+  position: absolute;
+  left: 50%; /* of .clock-clip — same visual spot as the old 90.35% of frame */
+  top: 50%;
+  transform: translate(-50%, calc(-50% + 1px));
+  pointer-events: none;
+}
+
+.countdown {
+  position: relative;
+  color: #101010;
+  font-family: "FSAlbert", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Blur only the characters torph is morphing: new chars blur in when they're
+   inserted; outgoing chars (torph-exiting) blur out with their fade. */
+.countdown [torph-item] {
+  animation: char-blur-in 450ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.countdown [torph-exiting] {
+  filter: blur(2.5px);
+  transition: filter 450ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@keyframes char-blur-in {
+  from {
+    filter: blur(2.5px);
+  }
+  to {
+    filter: blur(0px);
+  }
+}
+
+/* ---------------- Window chrome ----------------
+   Minimize/close under the clock + an arc resize handle hugging the bar's
+   bottom-right corner. All hidden until the widget is hovered. */
+.win-controls {
+  position: absolute;
+  right: 26px;
+  top: calc(100% + 7px);
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+
+/* hover on the whole stage (full window incl. margins), so the chrome never
+   vanishes while the cursor travels between the bar and the controls */
+.stage:hover .win-controls {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* traffic-light style: colored at rest; icons are CSS-drawn bars (geometric
+   centering — text glyphs never sit optically centered), in a darker
+   desaturated shade of their background */
+.win-controls button {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+}
+
+#win-close {
+  background: rgba(255, 95, 87, 0.95);
+}
+
+#win-close:hover {
+  background: #ff5f57;
+}
+
+#win-close::before,
+#win-close::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1.8px;
+  border-radius: 1px;
+  background: #8e1b16;
+}
+
+#win-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+#win-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+#win-min {
+  background: rgba(254, 188, 46, 0.95);
+}
+
+#win-min:hover {
+  background: #febc2e;
+}
+
+#win-min::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 1.8px;
+  border-radius: 1px;
+  background: #8a5d00;
+}
+
+/* resize arc: concentric with the bar's bottom-right 10px corner (corner
+   center = 10px in from each edge; arc radius 14 = 4px outside the edge).
+   SVG box: right/bottom -8px, so the frame corner-center sits at (22,22). */
+.resize-arc {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  cursor: nwse-resize;
+  pointer-events: none;
+}
+
+.stage:hover .resize-arc {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* invisible fat ring: the actual grab target, no dead zone near the corner */
+.resize-arc .hit {
+  stroke: transparent;
+  stroke-width: 22;
+  pointer-events: stroke;
+}
+
+.resize-arc .vis {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke-width 150ms ease;
+  pointer-events: none;
+}
+
+.resize-arc:hover .vis,
+.resize-arc.dragging .vis {
+  stroke-width: 5;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+
+/* ---------------- Penalty trays ----------------
+   Dark chevron trays with 5 slots each, parked behind the bar; PEN toggles
+   them sliding down below it. Right tray is the left one mirrored.
+   Slot colors: white = not taken, green = scored, red = missed. */
+.pen-tray {
+  position: absolute;
+  top: 3.3px; /* parked: fully behind the opaque bar */
+  width: 204px; /* 1268/3481 of the base width */
+  height: 42px; /* 261/282 — top-left node raised 20 units in the SVG */
+  transition: transform 500ms var(--goal-ease);
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* trays join at the shared center line (226px = FIFA logo center): the left
+   tray's chevron tip lands exactly there, the mirrored right one meets it */
+/* tips overlap by 2px (centered on the 226px line) so the noses visibly
+   touch — flush edges leave an antialiasing hairline gap at the points */
+.pen-home {
+  left: 23px;
+}
+
+.pen-away {
+  left: 225px;
+  transform: scaleX(-1); /* mirrored */
+}
+
+.frame.pens-out .pen-home {
+  transform: translateY(41px);
+}
+
+.frame.pens-out .pen-away {
+  transform: scaleX(-1) translateY(41px);
+}
+
+.pen-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-user-drag: none;
+}
+
+/* 5 slots — geometry lifted from pen.svg (size 154.55/1268, pitch 191.53/1268,
+   x0 41.59/1268, y 43.1/241) */
+.pen-dot {
+  position: absolute;
+  top: 24.2%;
+  width: 12.19%;
+  height: 59.2%;
+  border-radius: 4.5px;
+  background: #ffffff;
+  transition: background 250ms ease;
+}
+
+/* dots inset from the tray's outer edge (mirroring gives the right tray the
+   same padding on its right side automatically) */
+.pen-dot:nth-child(2) {
+  left: 3.43%;
+}
+
+.pen-dot:nth-child(3) {
+  left: 18.53%;
+}
+
+.pen-dot:nth-child(4) {
+  left: 33.63%;
+}
+
+.pen-dot:nth-child(5) {
+  left: 48.73%;
+}
+
+.pen-dot:nth-child(6) {
+  left: 63.83%;
+}
+
+/* scored count, right of the dots before the chevron; teal like the pill.
+   The mirrored right tray counter-flips it so the digit reads normally. */
+.pen-count {
+  position: absolute;
+  left: 85.5%;
+  /* dots' bottom edge is at 83.4% of tray height; the px term compensates the
+     font's descent space so the digit's visual bottom sits on that edge
+     (measured; scales with font size) */
+  bottom: calc(16.6% - 7.2px);
+  transform: translateX(-50%);
+  color: rgb(104, 241, 210);
+  font-family: "FSAlbert", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 33px;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.pen-away .pen-count {
+  transform: translateX(-50%) scaleX(-1);
+}
+
+.pen-dot.scored {
+  background: rgb(54, 200, 54);
+}
+
+.pen-dot.missed {
+  background: rgb(193, 25, 43);
+}
+
+/* ---------------- Goal effect ----------------
+   Stage 1 (.goal-1): FIFA tab slides down behind the bar and fades.
+   Stage 2 (.goal-2): panel objects collapse from both sides into the center.
+   Stage 3 (.goal-3): green card sweeps in over the panel with GOAL.
+   Removing the classes in reverse order plays the whole thing backwards. */
+
+/* easeInOutQuart — transform-only so the compositor animates it (no layout) */
+.rect4 {
+  transition: transform 500ms var(--goal-ease);
+  will-change: transform;
+}
+
+/* slide fully below the clip = hidden behind the bar (top 0.5px -> 36px) */
+.frame.goal-1 .rect4 {
+  transform: translate(-50%, 35.5px);
+}
+
+/* Stage 2: logo is clipped in from both sides (no squish); the teal pill
+   collapses in from the sides — same easeInOutQuart. */
+/* base-rule delays = reverse order (panel first, digits last) */
+.logo {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 500ms var(--goal-ease) 100ms;
+}
+
+.rect3 {
+  transition: transform 500ms var(--goal-ease) 100ms;
+}
+
+/* forward stagger: digits 0ms -> codes/flags 100ms -> pill+logo 200ms
+   -> panel 300ms */
+.frame.goal-2 .half-left .score,
+.frame.goal-2 .half-right .score {
+  transition-delay: 0ms;
+}
+
+.frame.goal-2 .half-left .flag,
+.frame.goal-2 .half-left .code,
+.frame.goal-2 .half-right .flag,
+.frame.goal-2 .half-right .code {
+  transition-delay: 100ms;
+}
+
+.frame.goal-2 .logo,
+.frame.goal-2 .rect3 {
+  transition-delay: 200ms;
+}
+
+.frame.goal-2 .rect2 {
+  transition-delay: 300ms;
+}
+
+/* timer exits left with the codes (100ms forward), returns with them (200ms
+   reverse via base rule) */
+.clock-slide {
+  transition: transform 500ms var(--goal-ease) 200ms;
+  will-change: transform;
+}
+
+.frame.goal-2 .clock-slide {
+  transform: translate(calc(-50% - 114px), calc(-50% + 1px));
+  transition-delay: 100ms;
+}
+
+/* the split-color team bar collapses in from the sides after the panel
+   (its box center is the shared 40.35% line, so it converges on the same
+   spot); reverse: returns first, with the panel */
+.rect1 {
+  transition: transform 500ms var(--goal-ease);
+}
+
+.frame.goal-2 .rect1 {
+  transform: scaleX(0);
+  transition-delay: 400ms;
+}
+
+/* the big back rectangle morphs to green once the collapse is done, and
+   morphs back out first on the reverse (delay 0 on the base rule) */
+.goal-green {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #10915b;
+  opacity: 0;
+  transition: opacity 500ms var(--goal-ease);
+  pointer-events: none;
+}
+
+.frame.goal-2 .goal-green {
+  opacity: 1;
+  transition-delay: 500ms;
+}
+
+/* GOOOOOOOOALLL — sweeps across the green bar from right to left. The
+   container clips it, the keyframes carry it fully across, and removing
+   .show snaps it back off-screen with no reverse slide. */
+.goal-text {
+  position: absolute;
+  inset: 0;
+  /* clip only the left/right edges — the text may grow taller than the bar
+     mid-sweep and must overflow above/below without being cut */
+  clip-path: inset(-200% 0);
+  pointer-events: none;
+}
+
+.goal-text .slide {
+  position: absolute;
+  top: 50%;
+  left: 100%; /* parked off-screen right; all motion is transform-only */
+  transform: translate(0, calc(-50% + 2px));
+  will-change: transform;
+  color: #ffffff;
+  font-family: "FWC26", "TuskerGrotesk", -apple-system, sans-serif;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.goal-text .slide-inner {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* translate and scale run as separate animations on nested elements, so the
+   horizontal motion is ONE continuous eased sweep (no braking into a midpoint
+   keyframe) while the size pulse rides on top independently. */
+.goal-text.show .slide {
+  animation: goal-sweep 2000ms var(--goal-ease) both;
+}
+
+.goal-text.show .slide-inner {
+  animation: goal-pulse 2000ms ease-in-out both;
+}
+
+/* 560px = frame width */
+@keyframes goal-sweep {
+  from {
+    transform: translate(0, calc(-50% + 2px));
+  }
+  to {
+    transform: translate(calc(-100% - 560px), calc(-50% + 2px));
+  }
+}
+
+@keyframes goal-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.9);
+  }
+}
+
+
+.frame.goal-2 .logo {
+  clip-path: inset(0 50% 0 50%);
+}
+
+.frame.goal-2 .rect3 {
+  transform: scaleX(0);
+}
+
+/* Side elements slide inward and shear at the halves' shared center edge —
+   one clip line for everything. Home targets past the left half's right edge,
+   away past the right half's left edge, far enough to fully disappear. */
+/* Forward: sides/digits wipe first, pill+logo+panel collapse 140ms behind.
+   Reverse: pill+panel return first, texts un-wipe 140ms behind. Both ways the
+   center-line shear stays hidden behind the pill. Delays live on the
+   destination state: base rules = reverse, .goal-2 rules = forward. */
+.score {
+  transition: transform 500ms var(--goal-ease) 300ms;
+  will-change: transform;
+}
+
+.flag,
+.code {
+  transition: transform 500ms var(--goal-ease) 200ms;
+  will-change: transform;
+}
+
+/* transform deltas = distance from each rest position to 30px past the
+   halves' shared center edge (element centers land there, fully clipped) */
+.frame.goal-2 .flag-home {
+  transform: translate(calc(-50% + 199px), -50%);
+}
+
+.frame.goal-2 .code-home {
+  transform: translate(calc(-50% + 141px), calc(-50% + 2px));
+}
+
+.frame.goal-2 .score-home {
+  transform: translate(calc(-50% + 76px), calc(-50% + 2px));
+}
+
+.frame.goal-2 .score-away {
+  transform: translate(calc(-50% - 76px), calc(-50% + 2px));
+}
+
+.frame.goal-2 .code-away {
+  transform: translate(calc(-50% - 140px), calc(-50% + 2px));
+}
+
+.frame.goal-2 .flag-away {
+  transform: translate(calc(-50% - 199px), -50%);
+}
+
+/* the dark panel collapses with the pill (forward-delayed via .goal-2 rule) */
+.rect2 {
+  transition: transform 500ms var(--goal-ease);
+}
+
+.frame.goal-2 .rect2 {
+  transform: scaleX(0);
+}
+
+/* green card: same box as rect2 (the dark panel), grows out from the center */
+.goal-card {
+  position: absolute;
+  left: 1.235%;
+  top: -1%;
+  width: 78.225%;
+  height: 91.489%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(104, 241, 210);
+  border-radius: 10px;
+  color: #101010;
+  font-family: "TuskerGrotesk", -apple-system, sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 380ms var(--goal-ease), opacity 250ms ease;
+  pointer-events: none;
+}
+
+.frame.goal-3 .goal-card {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* extra-time block: a red clone of the base bar, same size, extended to the
+   right and sitting BEHIND the base so a red tab peeks past the right edge. */
+.extra {
+  position: absolute;
+  /* inset well inside the base so no antialiased edge sliver shows parked */
+  left: 5px;
+  top: 2.5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 5px);
+  transform: translateX(0);
+  transition: transform 500ms var(--goal-ease);
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* number sits in the peeking part */
+  /* +2px top padding = same +1px optical centering as the countdown */
+  padding: 2px 13px 0 0;
+  background: #b42f2a;
+  border-radius: 10px; /* same roundedness as the base */
+  color: #ffffff;
+  font-family: "FSAlbert", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* slides out past the base's right edge, pen-tray style */
+.extra.show {
+  transform: translateX(62px);
+}
+
+/* half containers: overflow-hidden boxes meeting at the center line (40.35%).
+   Side elements live inside them, so sliding inward shears everything at the
+   SAME center line, regardless of each element's own box. */
+.half {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* pixel-exact boundary (frame is fixed 560px wide; 40.35% would land on a
+   fractional pixel and the two containers round differently, leaving seam
+   artifacts at the shared clip line) */
+.half-left {
+  left: 0;
+  width: 226px;
+}
+
+.half-right {
+  left: 226px;
+  width: 334px;
+}
+
+/* element lefts below are relative to their half container */
+.score-home {
+  left: 79.68%;
+}
+
+.score-away {
+  left: 13.75%;
+}
+
+/* rect1: team-colors bar, left-aligned to the base (2809/3481 wide).
+   Split hard at the center — left half = home team, right half = away team.
+   Colors are variables so teams can be swapped in later.
+   Home: USA (white). Away: Bosnia & Herzegovina (#243576). */
+.rect1 {
+  left: 0;
+  top: 0;
+  width: 80.695%;
+  /* slightly over 100% so the blue fully covers the base's white bottom edge
+     (its anti-aliased edge sits ~1px below the frame, showing as a white line). */
+  height: 101.2%;
+  --home-color: #ffffff;
+  --away-color: #243576;
+  background: linear-gradient(
+    to right,
+    var(--home-color) 0 50%,
+    var(--away-color) 50% 100%
+  );
+  border-radius: 10px;
+}
+
+/* rect2: dark inner panel, top-center aligned to rect1.
+   width 2723/3481; height 258/282; centered on rect1's midpoint (40.35%). */
+.rect2 {
+  left: 1.235%;
+  top: -1%;
+  width: 78.225%;
+  height: 91.489%;
+}
+
+/* rect3: teal pill, center-middle aligned to rect1, above rect2.
+   Natural aspect (769:289) preserved, scaled ~1.13x so it clearly overflows
+   the bar top & bottom; centered on rect1's midpoint (40.35%, 50%). */
+.rect3 {
+  left: 27.87%;
+  top: -7.9%;
+  width: 24.96%;
+  height: 115.8%;
+}
+
+/* fifa-logo: emblem, center-middle aligned to rect3, on top.
+   Natural aspect (262:340), scaled ~1.13x like rect3; centered on (40.35%, 50%). */
+.logo {
+  left: 36.095%;
+  top: -18.12%;
+  width: 8.506%;
+  height: 136.24%;
+}
