@@ -23,7 +23,7 @@ import("./vendor/torph.mjs")
 // Keep in sync with the window size in tauri.conf.json.
 const CARD_WIDTH = 680;
 const CARD_HEIGHT = 130;
-const FRAME_TOP = 55; // .frame center-y at scale 1
+const FRAME_TOP = 32; // .frame top at scale 1 (integer -> grid-aligned, crisp)
 
 // --- State -------------------------------------------------------------------
 const state = {
@@ -313,8 +313,9 @@ let uiScale = 1;
 function applyScale(s) {
   uiScale = s;
   const frame = document.querySelector(".frame");
-  frame.style.top = `${FRAME_TOP * s}px`;
-  frame.style.transform = `translate(-50%, -50%) scale(${s})`;
+  // Integer top + translateX(-50%), scaled from top-center (matches the CSS).
+  frame.style.top = `${Math.round(FRAME_TOP * s)}px`;
+  frame.style.transform = `translateX(-50%) scale(${s})`;
   getCurrentWindow().setSize(
     new LogicalSize(Math.round(CARD_WIDTH * s), Math.round(CARD_HEIGHT * s))
   );
@@ -328,6 +329,13 @@ function wireWindowChrome() {
   document.querySelector("#win-min").addEventListener("click", () =>
     win.minimize()
   );
+  // Settings: no built-in panel in the open-source view — emit an event that a
+  // host app (e.g. embedding rafters) can listen for to open its own settings.
+  const settings = document.querySelector("#win-settings");
+  if (settings)
+    settings.addEventListener("click", () =>
+      window.dispatchEvent(new CustomEvent("rafters:settings"))
+    );
 
   const arc = document.querySelector(".resize-arc");
   let drag = null;

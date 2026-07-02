@@ -52,9 +52,14 @@ body {
    All layer percentages are relative to THIS box (the base = 3481x282). */
 .frame {
   position: absolute;
-  top: 55px;
+  /* Center with INTEGER offsets and no fractional translate. A translateY of
+     -50% of 45.36px = -22.68px, which at 125/150% display scaling lands off the
+     device-pixel grid and blurs the whole composited layer. top:32 + a pure
+     translateX(-50%) (=-280px) stays integer at common DPIs -> crisp. */
+  top: 32px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  transform-origin: top center;
   width: 560px;
   height: 45.36px;
 }
@@ -257,65 +262,33 @@ body {
   pointer-events: auto;
 }
 
-/* traffic-light style: colored at rest; icons are CSS-drawn bars (geometric
-   centering — text glyphs never sit optically centered), in a darker
-   desaturated shade of their background */
+/* Minimal gray chrome: lucide icons in ghost buttons, brighten on hover.
+   Settings, minimize, close — all matching, gray, revealed on hover. */
 .win-controls button {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 18px;
   height: 18px;
   border: none;
-  border-radius: 50%;
+  border-radius: 5px;
+  background: transparent;
+  color: #9aa0a6;
   cursor: pointer;
   padding: 0;
+  transition: color 120ms ease, background 120ms ease;
 }
 
-#win-close {
-  background: rgba(255, 95, 87, 0.95);
+.win-controls button svg {
+  width: 13px;
+  height: 13px;
+  display: block;
 }
 
-#win-close:hover {
-  background: #ff5f57;
-}
-
-#win-close::before,
-#win-close::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 9px;
-  height: 1.8px;
-  border-radius: 1px;
-  background: #8e1b16;
-}
-
-#win-close::before {
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-#win-close::after {
-  transform: translate(-50%, -50%) rotate(-45deg);
-}
-
-#win-min {
-  background: rgba(254, 188, 46, 0.95);
-}
-
-#win-min:hover {
-  background: #febc2e;
-}
-
-#win-min::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 9px;
-  height: 1.8px;
-  border-radius: 1px;
-  background: #8a5d00;
+.win-controls button:hover {
+  color: #f1f3f4;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* resize arc: concentric with the bar's bottom-right 10px corner (corner
